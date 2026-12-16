@@ -231,6 +231,25 @@ namespace ShadeDuelistMod
             return false;
         }
         static string Wait(TimeSpan t){return t.Days+"d "+t.Hours+"h "+t.Minutes+"m";}
+        // Rope arrows (ArenaRopeBlock): a point in the hall or a booth, or an arrow stuck in their walls, floor or roof.
+        internal bool HoldsRope(Vector3 world)
+        {
+            if(hall==null||hall.Root==null)return false;
+            var p=hall.Root.transform.InverseTransformPoint(world);
+            var flat=new Vector3(p.x,0,p.z);
+            var n=p+Vector3.down*.5f-(flat.sqrMagnitude>.0001f?flat.normalized*.5f:Vector3.zero);
+            foreach(var q in new[]{p,n,p+Vector3.up*.5f})
+                if(ArenaAcoustics.InShell(q)||ArenaAcoustics.InGallery(q))return true;
+            return false;
+        }
+        readonly Dictionary<int,float> ropeTold=new Dictionary<int,float>();
+        internal void TellRope(Player p)
+        {
+            int id=p.UserInfo!=null?p.UserInfo.Identifier:0;float last;
+            if(ropeTold.TryGetValue(id,out last)&&Time.unscaledTime-last<5)return;
+            ropeTold[id]=Time.unscaledTime;
+            Tell(p,"Rope arrows do not hold in the Hearthring.");
+        }
         void Tell(Player p,string text)
         {
             if(p==null||PlayerCommunicationManager.Instance==null)return;

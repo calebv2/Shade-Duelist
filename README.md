@@ -60,6 +60,8 @@ See the Portal Gun README for door placement rules (upright, unit scale, clear s
   Spectators can watch and hear the duel but never take part.
 - The hall is sealed: walls can't be climbed, sound doesn't pass in or out, and Pet Companion pets are sent
   back to storage inside.
+- Rope arrows from the Zipline Arrow mod don't hold anywhere in the hall or the booths, so nobody can hang
+  above the ring out of the Shade's reach.
 
 ### Difficulty board
 

@@ -13,7 +13,7 @@ namespace ShadeDuelistMod {
  // health and every hit. Clients draw him (sword, shield, procedural body),
  // judge his strikes against their own player and report what touched him.
  public sealed class Core : MelonMod {
-  internal const string Version="0.4.11";
+  internal const string Version="0.4.12";
   internal static Core Instance;
 #if SERVER
   internal ShadeServer Server;
@@ -52,7 +52,7 @@ namespace ShadeDuelistMod {
   public override void OnUpdate(){
    if(Instance!=this)return;
 #if SERVER
-   if(NetworkSceneManager.IsServer){Server.Update();Trial.Update();}
+   if(NetworkSceneManager.IsServer){ArenaRopeBlock.TryInstall(HarmonyInstance);Server.Update();Trial.Update();}
 #else
    Net.Update();ArenaClient.Update();ShadeView.Update();ShadeFx.Update();ArenaSound.Update();
 #endif
