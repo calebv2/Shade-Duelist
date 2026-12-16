@@ -13,7 +13,7 @@ namespace ShadeDuelistMod {
  // health and every hit. Clients draw him (sword, shield, procedural body),
  // judge his strikes against their own player and report what touched him.
  public sealed class Core : MelonMod {
-  internal const string Version="0.4.10";
+  internal const string Version="0.4.11";
   internal static Core Instance;
 #if SERVER
   internal ShadeServer Server;

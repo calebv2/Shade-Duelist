@@ -51,8 +51,9 @@ See the Portal Gun README for door placement rules (upright, unit scale, clear s
 
 - One challenger at a time walks into the airlock. The outer gate shuts, the ring gate opens and the Shade is
   waiting.
-- **Win:** the reward room opens with two chests. The winner then waits 7 days for their next reward. During that
-  wait they can still fight **practice reruns**: same duel, same risk, no loot.
+- **Win:** the reward room opens with two chests. **Each level has its own weekly loot:** a win pays once per
+  level every 7 days, so winning level I never holds back loot at level V. Fighting a level again during its
+  wait is a **practice rerun**: same duel, same risk, no loot. The board tells you when a level is on its wait.
 - **Lose:** you die in the ring. Everything you carried and every Player Armor piece you wore is lost.
 - Leaving the airlock or the ring cancels the trial.
 - **Viewing booths:** doorways on each side of the arrival room lead to booths with barred windows into the ring.
@@ -156,7 +157,7 @@ close, and rises again at his post a while after he falls.
 |---|---|
 | `hearthring.json` | Where the hall is and its default level. |
 | `hearthring-loot.json` | The loot table. |
-| `hearthring-wins.json` | Who has won, when their wait ends, and unclaimed rewards. |
+| `hearthring-wins.json` | Who has won at each level, when each wait ends, and unclaimed rewards. Delete it (server stopped) to reset everyone. |
 | `hearthring-fights.csv` | One line per duel: time, player, result, level, health left, hits. |
 | `posts.json` | Placed Shades outside the arena. |
 | `discord.json` | Optional: `{ "webhook": "https://discord.com/api/webhooks/..." }` posts each duel's start and result. No file, no posts. |

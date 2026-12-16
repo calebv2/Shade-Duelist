@@ -42,6 +42,8 @@ namespace ShadeDuelistMod
         bool loaded,engaged,losing,recorded,awarded,dirty,collecting;
         // A player still on their 7-day wait may fight again as practice: same duel, no chests, no new wait.
         bool practice;
+        // The level whose chests this trial hands out: the fight's level, or an owed one when collecting.
+        int rewardLevel;
         // Difficulty board (0.4.9): each player's own pick (account -> level), kept while the server runs.
         // The fight takes the challenger's pick when the airlock seals; nobody else's touch changes it.
         readonly Dictionary<int,int> picks=new Dictionary<int,int>(),shown=new Dictionary<int,int>();
@@ -56,7 +58,7 @@ namespace ShadeDuelistMod
         void EnsureLoaded()
         {
             if(loaded){RefreshBinding();return;}
-            if(wins==null)wins=new TrialLedger(winsFile);
+            if(wins==null){wins=new TrialLedger(winsFile);if(wins.ArchivedTo!=null)Core.Log("ARENA_WINS_RESET per-level loot waits: every player starts fresh; old winner file kept as "+wins.ArchivedTo);}
             place=File.Exists(locationFile)?JsonConvert.DeserializeObject<Location>(File.ReadAllText(locationFile)):new Location();
             if(place==null||place.difficulty<1||place.difficulty>5)throw new InvalidDataException("Invalid hearthring.json");
             loaded=true;
@@ -228,6 +230,7 @@ namespace ShadeDuelistMod
             }
             return false;
         }
+        static string Wait(TimeSpan t){return t.Days+"d "+t.Hours+"h "+t.Minutes+"m";}
         void Tell(Player p,string text)
         {
             if(p==null||PlayerCommunicationManager.Instance==null)return;
@@ -256,13 +259,13 @@ namespace ShadeDuelistMod
             // only. It never creates a second fight or changes the win timestamp.
             if(wins.Pending(account))
             {
-                collecting=true;
-                Tell(duelist,"Your previous victory is saved. Cross the ring to collect.");
+                collecting=true;rewardLevel=wins.PendingLevel(account);
+                Tell(duelist,"Your level "+ArenaLevels.Label(rewardLevel)+" victory is saved. Cross the ring to collect.");
                 return;
             }
-            var left=wins.Remaining(account,DateTime.UtcNow);practice=left>TimeSpan.Zero;
-            level=Pick(account);
-            if(practice)Tell(duelist,"Practice duel at level "+ArenaLevels.Label(level)+": no loot until your next reward in "+left.Days+"d "+left.Hours+"h "+left.Minutes+"m.");
+            level=Pick(account);rewardLevel=level;
+            var left=wins.Remaining(account,level,DateTime.UtcNow);practice=left>TimeSpan.Zero;
+            if(practice)Tell(duelist,"Practice duel at level "+ArenaLevels.Label(level)+": no loot at this level for "+Wait(left)+". Other levels still pay.");
             else Tell(duelist,"The gate seals. Fighting at level "+ArenaLevels.Label(level)+". A win pays "+ArenaRewards.Summary(level)+".");
             Core.Log("ARENA_LEVEL account="+account+" level="+level+(practice?" practice":""));
             spawnBy=Time.unscaledTime+12;
@@ -303,7 +306,7 @@ namespace ShadeDuelistMod
             loss.Cancel();
             server.ArenaEnd();
             loot.Clear();
-            duelist=null;account=0;engaged=losing=recorded=awarded=collecting=practice=false;level=ArenaLevels.Default;
+            duelist=null;account=0;engaged=losing=recorded=awarded=collecting=practice=false;level=ArenaLevels.Default;rewardLevel=0;
             retryAt=faultSince=0;lastTip=0;
         }
         void Abort(string reason)
@@ -335,7 +338,7 @@ namespace ShadeDuelistMod
                 loss.Cancel();engaged=false;recorded=awarded=true;
                 Record("won","",PlayerHpPct());
                 G.CompleteFight();
-                if(duelist!=null)Tell(duelist,"You beat the Shade! Practice run: no loot until your timer is up.");
+                if(duelist!=null)Tell(duelist,"You beat the Shade! Practice run: no loot at this level until its timer is up.");
                 Core.Log("ARENA_PRACTICE_WIN account="+account);
                 return;
             }
@@ -358,7 +361,7 @@ namespace ShadeDuelistMod
             if(now<retryAt||awarded)return;
             retryAt=now+3;
             string reason;
-            if(!loot.Spawn(G.leftChest,G.rightChest,wins.Tier(account),out reason))
+            if(!loot.Spawn(G.leftChest,G.rightChest,rewardLevel,out reason))
             {
                 problem=reason;Core.Warn("ARENA_CHESTS "+reason);
                 Tip(duelist,"Victory recorded. Waiting for the reward room.");
@@ -370,17 +373,17 @@ namespace ShadeDuelistMod
                 }
                 return;
             }
-            Core.Log("ARENA_LOOT account="+account+" level="+wins.Tier(account));
-            wins.Delivered(account);
+            Core.Log("ARENA_LOOT account="+account+" level="+rewardLevel);
+            wins.Delivered(account,rewardLevel);
             dirty=true;SaveWins();
             if(dirty)
             {
                 // Neither gate is open yet, so a failed ledger commit can
                 // safely roll back this undelivered pair before retrying.
-                wins.Defer(account);loot.Clear();return;
+                wins.Defer(account,rewardLevel);loot.Clear();return;
             }
             awarded=true;G.CompleteFight();
-            Core.Log("ARENA_WIN account="+account+" cooldown=7d");
+            Core.Log("ARENA_WIN account="+account+" level="+rewardLevel+" cooldown=7d at this level");
         }
         // The way home: the middle of the floor ring in the reward room. Small, and it needs a player to
         // stand on it for PadHold seconds, so nobody leaves by walking across the ring to a chest.
@@ -441,7 +444,8 @@ namespace ShadeDuelistMod
             else if(now-held.Value>=TouchHold&&Pick(id)!=row)
             {
                 picks[id]=row;
-                Tell(p,"Difficulty "+ArenaLevels.Label(row)+". A win pays "+ArenaRewards.Summary(row)+".");
+                var wait=wins!=null?wins.Remaining(id,row,DateTime.UtcNow):TimeSpan.Zero;
+                Tell(p,"Difficulty "+ArenaLevels.Label(row)+". "+(wait>TimeSpan.Zero?"You won this level's loot already: practice only for "+Wait(wait)+".":"A win pays "+ArenaRewards.Summary(row)+"."));
                 Core.Log("ARENA_LEVEL_PICK account="+id+" level="+row);
             }
             int want=Pick(id),sent;

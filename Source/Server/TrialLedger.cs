@@ -1,52 +1,88 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Collections.Generic;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace ShadeDuelistMod
 {
-    // Account IDs are stable across reconnects and display-name changes.
+    // Who has won, per difficulty level. Each level has its own 7-day loot wait: a win at level I never
+    // holds back loot at level V. Account IDs are stable across reconnects and display-name changes.
     internal sealed class TrialLedger
     {
         internal const long Week=7L*24*60*60*TimeSpan.TicksPerSecond;
+        internal const int Format=2;
         readonly string file;
         sealed class Book
         {
-            public Dictionary<int,long> expires = new Dictionary<int,long>();
-            public HashSet<int> pending = new HashSet<int>();
-            // 0.4.9: the level each saved win was fought at (missing = 3, the only level before 0.4.9).
-            public Dictionary<int,int> tier = new Dictionary<int,int>();
+            public int version = Format;
+            // account -> when the wait ends at each level (index 0 = level I; 0 = no wait).
+            public Dictionary<int,long[]> expires = new Dictionary<int,long[]>();
+            // account -> levels won whose chests were never handed out.
+            public Dictionary<int,List<int>> pending = new Dictionary<int,List<int>>();
         }
         readonly Book book;
-        Dictionary<int,long> expires=>book.expires;
-        internal bool Pending(int id)=>book.pending.Contains(id);
-        // The level stays on file (a failed save rolls Delivered back with Defer); the next win overwrites it.
-        internal void Delivered(int id)=>book.pending.Remove(id);
-        internal int Tier(int id){int l;return book.tier!=null&&book.tier.TryGetValue(id,out l)&&ArenaLevels.Valid(l)?l:ArenaLevels.Default;}
-        internal void Defer(int id){if(expires.ContainsKey(id))book.pending.Add(id);}
+        // Set when this load archived an older winner file and started fresh.
+        internal readonly string ArchivedTo;
+
         internal TrialLedger(string file)
         {
             this.file=file;
-            book=File.Exists(file)?JsonConvert.DeserializeObject<Book>(File.ReadAllText(file)):new Book();
-            if(book!=null&&book.tier==null)book.tier=new Dictionary<int,int>();
+            if(!File.Exists(file)){book=new Book();return;}
+            var text=File.ReadAllText(file);
+            var version=(int?)JObject.Parse(text)["version"]??1;
+            if(version!=Format)
+            {
+                // Winner files from before per-level waits (0.4.10 and older) are set aside, not converted:
+                // every player starts fresh.
+                ArchivedTo=file+".before-per-level-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
+                File.Move(file,ArchivedTo);
+                book=new Book();
+                return;
+            }
+            book=JsonConvert.DeserializeObject<Book>(text);
             if(book==null||book.expires==null||book.pending==null)throw new InvalidDataException("Empty winner file.");
-            foreach(var id in book.pending)if(!expires.ContainsKey(id))throw new InvalidDataException("Orphaned reward.");
-            foreach(var entry in expires) if(entry.Key==0||entry.Value<0||entry.Value>DateTime.MaxValue.Ticks)
-                throw new InvalidDataException("Invalid winner expiry.");
+            foreach(var entry in book.expires)
+                if(entry.Key==0||entry.Value==null||entry.Value.Length!=ArenaLevels.Count||entry.Value.Any(t=>t<0||t>DateTime.MaxValue.Ticks))
+                    throw new InvalidDataException("Invalid winner expiry.");
+            foreach(var entry in book.pending)
+                if(entry.Value==null||entry.Value.Any(l=>!ArenaLevels.Valid(l)||Ends(entry.Key,l)==0))throw new InvalidDataException("Orphaned reward.");
         }
-        internal TimeSpan Remaining(int id,DateTime now)
+
+        long Ends(int id,int level){long[] e;return ArenaLevels.Valid(level)&&book.expires.TryGetValue(id,out e)?e[level-1]:0;}
+
+        internal TimeSpan Remaining(int id,int level,DateTime now)
         {
-            long end;
-            return expires.TryGetValue(id,out end)?TimeSpan.FromTicks(Math.Max(0,end-now.ToUniversalTime().Ticks)):TimeSpan.Zero;
+            long end=Ends(id,level);
+            return end>0?TimeSpan.FromTicks(Math.Max(0,end-now.ToUniversalTime().Ticks)):TimeSpan.Zero;
         }
-        internal bool Record(int id,DateTime victory,int level=ArenaLevels.Default)
+        internal bool Pending(int id){List<int> l;return book.pending.TryGetValue(id,out l)&&l.Count>0;}
+        // The highest level still owed, 0 when nothing is.
+        internal int PendingLevel(int id){List<int> l;return book.pending.TryGetValue(id,out l)&&l.Count>0?l.Max():0;}
+        internal void Delivered(int id,int level)
+        {
+            List<int> l;if(!book.pending.TryGetValue(id,out l))return;
+            l.Remove(level);if(l.Count==0)book.pending.Remove(id);
+        }
+        // Rolls back Delivered when the save after it failed.
+        internal void Defer(int id,int level)
+        {
+            if(Ends(id,level)==0)return;
+            List<int> l;if(!book.pending.TryGetValue(id,out l))book.pending[id]=l=new List<int>();
+            if(!l.Contains(level))l.Add(level);
+        }
+        internal bool Record(int id,DateTime victory,int level)
         {
             if(id==0)throw new ArgumentException("Missing account.");
-            if(Remaining(id,victory)>TimeSpan.Zero)return false;
-            expires[id]=checked(victory.ToUniversalTime().Ticks+Week);
-            book.pending.Add(id);book.tier[id]=level;
+            if(!ArenaLevels.Valid(level))throw new ArgumentException("Unknown level.");
+            if(Remaining(id,level,victory)>TimeSpan.Zero)return false;
+            long[] e;if(!book.expires.TryGetValue(id,out e))book.expires[id]=e=new long[ArenaLevels.Count];
+            e[level-1]=checked(victory.ToUniversalTime().Ticks+Week);
+            Defer(id,level);
             return true;
         }
+        internal int Winners=>book.expires.Count;
         internal void Save()
         {
             ShadeFiles.WriteAtomic(file,JsonConvert.SerializeObject(book,Formatting.Indented));
