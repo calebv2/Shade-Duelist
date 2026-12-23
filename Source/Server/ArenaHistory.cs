@@ -68,24 +68,25 @@ namespace ShadeDuelistMod
 {
     // Posts each Hearthring duel's start and result as {"content": text} to a Discord-style webhook.
     // The address (with its secret) lives only on the server, in UserData/ShadeDuelist/discord.json:
-    //   { "webhook": "https://discord.com/api/webhooks/<id>/<token>" }
+    //   { "webhook": "https://discord.com/api/webhooks/<id>/<token>", "leaderboard": "<optional other webhook>" }
     // No file, or an empty address, means nothing is posted. The file is read again for every post.
     internal static class ArenaAnnounce
     {
         static string ConfigFile => System.IO.Path.Combine(ShadeFiles.Folder,"discord.json");
-        sealed class Config { public string webhook=""; }
-        static string Webhook()
+        sealed class Config { public string webhook=""; public string leaderboard=""; }
+        static string Webhook(bool board=false)
         {
             try
             {
                 if(!System.IO.File.Exists(ConfigFile))return null;
                 var c=Newtonsoft.Json.JsonConvert.DeserializeObject<Config>(System.IO.File.ReadAllText(ConfigFile));
-                var url=c?.webhook?.Trim();
+                var url=(board&&!string.IsNullOrEmpty(c?.leaderboard?.Trim())?c.leaderboard:c?.webhook)?.Trim();
                 return !string.IsNullOrEmpty(url)&&(url.StartsWith("http://")||url.StartsWith("https://"))?url:null;
             }
             catch(Exception e){Core.Warn("ARENA_DISCORD_CONFIG "+e.Message);return null;}
         }
-        internal static string Url(){return Webhook();}
+        // The leaderboard can go to its own channel: "leaderboard" in discord.json (else the fight posts' "webhook").
+        internal static string BoardUrl(){return Webhook(true);}
         // One request on the calling thread (the leaderboard runs it off the game thread). Returns the reply body.
         internal static string Request(string url,string method,string body,out int code)
         {

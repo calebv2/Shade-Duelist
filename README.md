@@ -126,7 +126,7 @@ Default table (needs Custom Ingots):
 
 ## Leaderboard
 
-With `discord.json` set, the server keeps one Discord message as the Hearthring leaderboard and edits it after
+With `discord.json` set, the server keeps one Discord message (an embed) as the Hearthring leaderboard and edits it after
 every win that changes the standings. Players are ranked by the hardest level they have beaten, then by their
 fastest win at that level (practice wins count). It shows names, levels, times and win counts, never loot. It is
 built from `hearthring-fights.csv`, so wins from before the leaderboard existed are on it too.
@@ -173,6 +173,7 @@ close, and rises again at his post a while after he falls.
 | `hearthring-fights.csv` | One line per duel: time, player, result, level, health left, hits. |
 | `posts.json` | Placed Shades outside the arena. |
 | `discord.json` | Optional: `{ "webhook": "https://discord.com/api/webhooks/..." }` posts each duel's start and result, and keeps one leaderboard message up to date. No file, no posts. |
+| `discord.json` `leaderboard` | Optional second address in the same file: the leaderboard goes there instead (its own channel). |
 | `leaderboard.json` | Which Discord message is the leaderboard. Delete it to have a new one posted. |
 
 Players can tune the Shade's look in `UserData/ShadeDuelist.cfg` (body colour, glow, rim, view distance, eye
