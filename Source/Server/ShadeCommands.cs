@@ -28,8 +28,9 @@ namespace ShadeDuelistMod {
      case "appearance":return trial.Appearance(player);
      case "remove":return trial.Remove();
      case "loot":return ArenaRewards.Report();
+     case "leaderboard":if((player??"").Trim().ToLowerInvariant()=="post"){ArenaLeaderboard.Refresh(true);return "Posting a new leaderboard message to Discord.\n"+ArenaLeaderboard.Show();}return ArenaLeaderboard.Show();
      case "history":{int n;return ArenaHistory.Recent(int.TryParse(player,out n)&&n>0?Math.Min(n,100):10);}
-     default:return "shade arena status | shade arena place <player> [1-5] | shade arena appearance <id> | shade arena remove | shade arena history [count] | shade arena loot";
+     default:return "shade arena status | shade arena place <player> [1-5] | shade arena appearance <id> | shade arena remove | shade arena history [count] | shade arena loot | shade arena leaderboard [post]";
     }
    }catch(Exception e){return "Hearthring: "+e.Message;}
   }

@@ -119,8 +119,17 @@ Default table (needs Custom Ingots):
 - **He reads you.** He steps around a raised shield, goes under a high guard and over a low one, follows
   side-steppers, runs down players who keep away, blocks most arrows from the front, and lets out a burst of
   energy that throws back anyone who keeps getting behind him.
+- **Long weapons don't outreach him.** Against a longsword or spear he presses in close, and a hit from beyond
+  his own reach gets answered with a thrust or a gap closer instead of a flinch.
 - **His hits slow you**, like the game's own mobs.
 - **Armor is not immunity.** At least 40% of each of his blows gets through.
+
+## Leaderboard
+
+With `discord.json` set, the server keeps one Discord message as the Hearthring leaderboard and edits it after
+every win that changes the standings. Players are ranked by the hardest level they have beaten, then by their
+fastest win at that level (practice wins count). It shows names, levels, times and win counts, never loot. It is
+built from `hearthring-fights.csv`, so wins from before the leaderboard existed are on it too.
 
 ## Shades outside the arena
 
@@ -137,6 +146,7 @@ close, and rises again at his post a while after he falls.
 | `shade arena appearance <id>` | Give the arena Shade the look and gear of a saved Shade post (0 = default). |
 | `shade arena loot` | The loot table at every level, with a check that each level works. |
 | `shade arena history [count]` | The latest fights. |
+| `shade arena leaderboard [post]` | The leaderboard; `post` puts up a fresh Discord message. |
 | `shade place <player> [1-5]` | A new Shade where that player stands, facing where they look. |
 | `shade list` | Every post: id, where, mode, health, gear. |
 | `shade remove <id>` / `shade move <id> <player>` | Delete a post or move it to a player. |
@@ -162,7 +172,8 @@ close, and rises again at his post a while after he falls.
 | `hearthring-wins.json` | Who has won at each level, when each wait ends, and unclaimed rewards. Delete it (server stopped) to reset everyone. |
 | `hearthring-fights.csv` | One line per duel: time, player, result, level, health left, hits. |
 | `posts.json` | Placed Shades outside the arena. |
-| `discord.json` | Optional: `{ "webhook": "https://discord.com/api/webhooks/..." }` posts each duel's start and result. No file, no posts. |
+| `discord.json` | Optional: `{ "webhook": "https://discord.com/api/webhooks/..." }` posts each duel's start and result, and keeps one leaderboard message up to date. No file, no posts. |
+| `leaderboard.json` | Which Discord message is the leaderboard. Delete it to have a new one posted. |
 
 Players can tune the Shade's look in `UserData/ShadeDuelist.cfg` (body colour, glow, rim, view distance, eye
 colour, blade trail).

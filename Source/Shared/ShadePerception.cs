@@ -11,6 +11,8 @@ namespace ShadeDuelistMod {
   internal Vector3 Feet,Head,Chest,Velocity;
   internal bool Alive,Armed,HasShield;
   internal Vector3 Hand,HandVelocity,Tip,TipVelocity,ShieldCenter;internal float TipSpeed;
+  // How far the weapon tip has been reaching out from the body lately (flat metres, held for a few seconds).
+  internal float Reach;
   internal float LastSwingAt=-99f,LastSeen;internal Vector3 LastSwingVelocity;
   Vector3 lastFeet,lastTip,lastHand;float lastAt;bool primed;
   Pickup cachedWeapon;Vector3 tipLocal;
@@ -41,6 +43,7 @@ namespace ShadeDuelistMod {
     HandVelocity=Vector3.Lerp(HandVelocity,(Hand-lastHand)/dt,k);
     TipVelocity=Vector3.Lerp(TipVelocity,(Tip-lastTip)/dt,k);
    }else if(!primed||dt>=.5f){Velocity=HandVelocity=TipVelocity=Vector3.zero;}
+   if(dt>1e-3f&&dt<.5f){var off=Tip-Feet;off.y=0;Reach=Armed?Mathf.Max(off.magnitude,Reach-dt*.12f):Mathf.Max(0,Reach-dt*.5f);}
    TipSpeed=Armed?TipVelocity.magnitude:HandVelocity.magnitude;
    if(TipSpeed>3.2f){if(now-LastSwingAt>.35f)LastSwingVelocity=TipVelocity;else if(TipSpeed>LastSwingVelocity.magnitude)LastSwingVelocity=TipVelocity;LastSwingAt=now;}
    lastFeet=Feet;lastTip=Tip;lastHand=Hand;lastAt=now;primed=true;LastSeen=now;

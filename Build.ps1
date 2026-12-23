@@ -9,8 +9,9 @@ $refs = @(Get-ChildItem $managed -Filter *.dll | Where-Object { $_.Name -notmatc
 $refs += "/reference:`"$Game\MelonLoader\net35\MelonLoader.dll`""
 $refs += "/reference:`"$Game\MelonLoader\net35\0Harmony.dll`""
 
-$syncLib=Join-Path $Game 'Mods\SyncLib.dll'
-if (!(Test-Path -LiteralPath $syncLib)) {throw "Missing SyncLib at $syncLib"}
+# SyncLib: the game's Mods folder, or a launcher mod pack folder.
+$syncLib=@('Mods','Modpacks\Sheikah') | ForEach-Object { Join-Path $Game "$_\SyncLib.dll" } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (!$syncLib) {throw "Missing SyncLib in $Game\Mods or $Game\Modpacks\Sheikah"}
 $refs += "/reference:`"$syncLib`""
 
 foreach ($role in 'Client', 'Server') {

@@ -58,7 +58,7 @@ namespace ShadeDuelistMod
         void EnsureLoaded()
         {
             if(loaded){RefreshBinding();return;}
-            if(wins==null){wins=new TrialLedger(winsFile);if(wins.ArchivedTo!=null)Core.Log("ARENA_WINS_RESET per-level loot waits: every player starts fresh; old winner file kept as "+wins.ArchivedTo);}
+            if(wins==null){wins=new TrialLedger(winsFile);if(wins.ArchivedTo!=null)Core.Log("ARENA_WINS_RESET per-level loot waits: every player starts fresh; old winner file kept as "+wins.ArchivedTo);ArenaLeaderboard.Refresh();}
             place=File.Exists(locationFile)?JsonConvert.DeserializeObject<Location>(File.ReadAllText(locationFile)):new Location();
             if(place==null||place.difficulty<1||place.difficulty>5)throw new InvalidDataException("Invalid hearthring.json");
             loaded=true;
@@ -316,6 +316,7 @@ namespace ShadeDuelistMod
             if(f.Practice&&string.IsNullOrEmpty(reason))reason="practice, no loot";
             var ended=DateTime.UtcNow;int shadeHp=result=="won"?0:lastShadeHp;
             ArenaHistory.Write(ArenaHistory.Line(f,ended,result,reason,shadeHp,playerHp,lastOnShade,lastOnPlayer));
+            if(result=="won")ArenaLeaderboard.Refresh();
             int secs=Math.Max(0,(int)Math.Round((ended-f.Started).TotalSeconds));
             ArenaAnnounce.Post(ArenaAnnounce.Ended(f.Player,result,reason,secs,shadeHp,playerHp,lastOnShade,lastOnPlayer,f.Practice));
         }

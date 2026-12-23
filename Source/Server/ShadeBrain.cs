@@ -70,6 +70,21 @@ namespace ShadeDuelistMod {
    Core.Log("SHADE_BURST post="+Post.id+" by="+target.Id);
    return true;
   }
+  // A long weapon (a longsword or a spear) reaches further than an ordinary sword. At his usual measure he
+  // stood inside its reach but outside his own, and got hit without answering. Against one he presses in
+  // close, comes back in sooner after a gap closer, and answers a hit from out of his reach with one.
+  internal const float OwnReach=1.35f;
+  internal static float Outreach(float reach){return Mathf.Clamp(reach-OwnReach,0f,1.2f);}
+  float Outreach(){return target!=null&&target.Armed?Outreach(target.Reach):0f;}
+  internal static float MeasureAgainst(float measure,float outreach){return Mathf.Max(1.5f,measure-outreach*1.1f);}
+  void StruckFromRange(float now,float d){
+   if(mode!=ShadeMode.Duel||target==null||d<2.2f||queued!=MoveKind.None)return;
+   // Close enough for a thrust with its step in; further out, a gap closer. Answered once his flinch is over.
+   queued=d<2.6f?MoveKind.Thrust:now>=nextRush&&d>=2.8f&&d<5.2f?MoveKind.Rush:now>=nextLunge?MoveKind.Lunge:now>=nextDash?MoveKind.DashCut:MoveKind.Thrust;
+   if(queued==MoveKind.None)return;
+   punishAt=now+T.Reaction;nextCloser=Mathf.Min(nextCloser,now);
+   Core.Log("SHADE_OUTREACHED post="+Post.id+" by="+target.Id+" dist="+d.ToString("0.0",Inv)+" reach="+target.Reach.ToString("0.0",Inv)+" answer="+queued);
+  }
   internal static float ChaseBoost(float heat){return 1f+Mathf.Clamp((heat-1f)/4f,0f,2f);}
   float Approach {get{return T.Approach*ChaseBoost(chase);}}
   void Think(float now,float dt){
@@ -293,7 +308,7 @@ namespace ShadeDuelistMod {
     if(m==MoveKind.Whirl)nextWhirl=now+7f;if(m==MoveKind.Bash)nextBash=now+4f;if(m==MoveKind.Lunge)nextLunge=now+6f;
    }
    if(m==MoveKind.Bash||m==MoveKind.Crown||m==MoveKind.Thrust||m==MoveKind.Reap||m==MoveKind.Rush)blockedTimes=0;
-   if(m==MoveKind.Lunge||m==MoveKind.Rush||m==MoveKind.DashCut||m==MoveKind.Leap)nextCloser=now+def.Length/actionSpeed+Mathf.Lerp(2.5f,4.5f,Rand());
+   if(m==MoveKind.Lunge||m==MoveKind.Rush||m==MoveKind.DashCut||m==MoveKind.Leap)nextCloser=now+def.Length/actionSpeed+Mathf.Lerp(2.5f,4.5f,Rand())*(1f-.5f*Outreach()/1.2f);
    last2=last1;last1=m;
    AttackStarted(now);
    return true;
@@ -395,13 +410,13 @@ namespace ShadeDuelistMod {
   }
 
   void Footwork(float now,float d,Vector3 to){
-   float measure=T.Measure-(Raging?.2f:0f);var right=RightOf(to);
+   float outreach=Outreach();float measure=MeasureAgainst(T.Measure-(Raging?.2f:0f),outreach);var right=RightOf(to);
    if(d>measure+.7f){
     float dist=Mathf.Min(d-measure,2.4f);
     if(!Glide(now,to+right*lateral*.25f,dist,Approach,MotionEase.Smooth))Glide(now,to,dist,Approach,MotionEase.Smooth);
     nextStep=now+dist/Approach*.85f;return;
    }
-   if(d<1.25f){
+   if(d<(outreach>.1f?1f:1.25f)){
     if(Rand()<.3f){Act(now,MoveKind.Backstep);Glide(now,-to,1.1f,1.1f/.3f,MotionEase.Dash);}
     else Glide(now,-to+right*lateral*.3f,.6f,1.8f,MotionEase.Smooth);
     nextStep=now+.35f;return;

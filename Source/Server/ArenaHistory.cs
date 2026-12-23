@@ -85,6 +85,23 @@ namespace ShadeDuelistMod
             }
             catch(Exception e){Core.Warn("ARENA_DISCORD_CONFIG "+e.Message);return null;}
         }
+        internal static string Url(){return Webhook();}
+        // One request on the calling thread (the leaderboard runs it off the game thread). Returns the reply body.
+        internal static string Request(string url,string method,string body,out int code)
+        {
+            code=0;
+            try
+            {
+                var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
+                req.Method=method;req.ContentType="application/json";req.Timeout=8000;req.ReadWriteTimeout=8000;
+                var bytes=System.Text.Encoding.UTF8.GetBytes(body);req.ContentLength=bytes.Length;
+                using(var s=req.GetRequestStream())s.Write(bytes,0,bytes.Length);
+                using(var r=(System.Net.HttpWebResponse)req.GetResponse())
+                using(var sr=new System.IO.StreamReader(r.GetResponseStream()))
+                {code=(int)r.StatusCode;return sr.ReadToEnd();}
+            }
+            catch(System.Net.WebException e){code=e.Response is System.Net.HttpWebResponse h?(int)h.StatusCode:0;return "";}
+        }
         internal static string Escape(string name)
         {
             var sb=new System.Text.StringBuilder();

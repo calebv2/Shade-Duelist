@@ -397,11 +397,13 @@ namespace ShadeDuelistMod {
    // Poise builds from clean hits, but not while he is already reeling or just after (no stagger chains).
    if(now>=steadyUntil)poise+=weight*.6f;
    Event(ShadeEvent.Hurt,s.Point,by);
-   Core.Log("SHADE_STRUCK post="+Post.id+" by="+by+" raw="+raw.ToString("0.##",Inv)+" weight="+weight.ToString("0.##",Inv)+(flurry<1f?" flurry="+flurry.ToString("0.##",Inv):"")+" part="+part+" hp="+hp.ToString("0.#",Inv)+"/"+maxHp.ToString("0.#",Inv));
+   float fromD=pc!=null?ShadeMath.FlatDistance(pc.PlayerFeetPosition,position):0f;var reachOf=server.SeenOf(by);
+   Core.Log("SHADE_STRUCK post="+Post.id+" by="+by+" dist="+fromD.ToString("0.0",Inv)+(reachOf!=null&&reachOf.Armed?" reach="+reachOf.Reach.ToString("0.0",Inv):"")+" raw="+raw.ToString("0.##",Inv)+" weight="+weight.ToString("0.##",Inv)+(flurry<1f?" flurry="+flurry.ToString("0.##",Inv):"")+" part="+part+" hp="+hp.ToString("0.#",Inv)+"/"+maxHp.ToString("0.#",Inv));
    var seenBy=server.SeenOf(by);Engage(seenBy);
    if(mode!=ShadeMode.Duel){if(seenBy!=null){if(mode==ShadeMode.Dormant||mode==ShadeMode.Return)Wake(now,seenBy);else target=seenBy;}}
    else if(seenBy!=null&&(target==null||Rand()<.35f))target=seenBy;
    if(hp<=0){Die(now,by);return;}
+   StruckFromRange(now,fromD);
    if(Acting(now)&&def.Armored(ActionTime(now)))return;
    if(mode==ShadeMode.Alert)return;
    bool reeling=Acting(now)&&(action==MoveKind.Stagger||action==MoveKind.Flinch||action==MoveKind.GuardBreak);
@@ -409,6 +411,8 @@ namespace ShadeDuelistMod {
    if(poise>=T.Poise){poise=0;lastFlinchAt=now;Act(now,MoveKind.Stagger);Event(ShadeEvent.Stagger,s.Point,by);comboLeft=0;nextAttackAt=now+1.2f/Speed+.3f;return;}
    // From difficulty 3 a single blow no longer stops an attack he has started (only a stagger does).
    if(!Attacking(now)||(!T.Steady&&ActionTime(now)<def.LiveFrom)){
+    // A poke from out of his reach does not make him flinch: he answers it instead (StruckFromRange).
+    if(fromD>=2.2f&&queued!=MoveKind.None&&!Acting(now))return;
     // He flinches at most about once every two seconds; between flinches he answers a pestering blade.
     if(now-lastFlinchAt<1.8f){if(!Acting(now)&&punishAt<0&&Rand()<Mathf.Max(.5f,T.Counter))punishAt=now+.12f;return;}
     lastFlinchAt=now;Act(now,MoveKind.Flinch);comboLeft=0;
