@@ -127,8 +127,8 @@ Default table (needs Custom Ingots):
 ## Leaderboard
 
 With `discord.json` set, the server keeps one Discord message (an embed) as the Hearthring leaderboard and edits it after
-every win that changes the standings. Players are ranked by the hardest level they have beaten, then by their
-fastest win at that level (practice wins count). It shows names, levels, times and win counts, never loot. It is
+every win that changes the standings. Each difficulty level has its own list: the five fastest winners, each with their
+best time and their number of wins at that level (practice wins count). It shows names, levels, times and win counts, never loot. It is
 built from `hearthring-fights.csv`, so wins from before the leaderboard existed are on it too.
 
 ## Shades outside the arena
