@@ -465,12 +465,19 @@ namespace ShadeDuelistMod {
       Event(ShadeEvent.Struck,at,by);HurtPlayer(c,d.Damage*4.5f*.6f,d.Hit,at,"blade "+d.Kind+" through a weapon guard");
       break;
      }
-     Event(parried?ShadeEvent.Parried:ShadeEvent.Blocked,at,by);
+     var shielded=ShieldResult.Held;
+     if(parried)Event(ShadeEvent.Parried,at,by);
+     else{
+      if(ShadeMath.FlatDistance(c.PlayerFeetPosition,position)>reach)return;
+      shielded=BlockedByShield(now,by,c,d,at);
+     }
      blockedTimes++;
      if(r.ActionSeq==actionSeq&&Acting(now)&&!def.Armored(ActionTime(now))){
       if(parried&&swing>4.5f&&now-lastParryStaggerAt>5f){lastParryStaggerAt=now;Act(now,MoveKind.Stagger);Event(ShadeEvent.Stagger,at,by);comboLeft=0;nextAttackAt=now+1.4f;}
-      else{Act(now,MoveKind.Recoil);comboLeft=Rand()<T.Counter*.5f?1:0;nextAttackAt=now+.55f/Speed;}
+      else{Act(now,MoveKind.Recoil);comboLeft=Rand()<T.Counter*.5f?1:0;nextAttackAt=now+(shielded==ShieldResult.Held?.55f:.2f)/Speed;}
      }
+     // Through a broken guard he follows up as soon as his blade is back.
+     if(shielded==ShieldResult.Broken){queued=MoveKind.Riposte;punishAt=now+.25f;}
      break;}
     case ShadeProtocol.ReportKind.StruckShield:
     case ShadeProtocol.ReportKind.StruckSword:{

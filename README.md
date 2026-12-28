@@ -114,7 +114,10 @@ Default table (needs Custom Ingots):
   always counts.
 - **Clean hits beat flailing.** Hits less than 0.8 s apart count for less, so a flurry takes his health no faster
   than proper swings.
-- **A shield stops any of his blows.** A weapon only turns his light blows, and only when swung hard into his
+- **A braced shield stops his blows, but not forever.** Swing while his blow lands and part of it gets past your
+  shield (30% at level I, up to 50% at level V). Blocking also wears your guard down: block too many blows in a row
+  and the next one breaks through in full. Ease off for a few seconds to recover it.
+- **A weapon is a weaker guard.** It only turns his light blows, and only when swung hard into his
   blade. Heavy blows (Crown, Leap, Dash cut, Whirl, Rush) go through a weapon guard.
 - **He reads you.** He steps around a raised shield, goes under a high guard and over a low one, follows
   side-steppers, runs down players who keep away, blocks most arrows from the front, and lets out a burst of

@@ -90,6 +90,7 @@ namespace ShadeDuelistMod {
   void Think(float now,float dt){
    thinkDt=dt;
    if(!KeepTarget(now))return;
+   WatchShield(dt);
    var to=target.Feet-position;to.y=0;float d=to.magnitude;to=d>.01f?to/d:Quaternion.Euler(0,yaw,0)*Vector3.forward;
    chase=Mathf.Clamp(chase+(d>2.6f?dt:-dt*.5f),0f,9f);
    // A challenger who climbs out of reach is waited for underneath, and called back down.
@@ -190,7 +191,7 @@ namespace ShadeDuelistMod {
    if(target!=null&&target.C==c){comboLeft=0;tauntPending=true;}
   }
 
-  void ResetBrain(){chase=0;flanks.Clear();wasBehind=false;nextBurst=0;
+  void ResetBrain(){ResetShields();chase=0;flanks.Clear();wasBehind=false;nextBurst=0;
    recoverUntil=0;punishAt=-1;threatAt=-1;comboLeft=0;blockedTimes=0;parrySucceeded=tauntPending=wasReeling=mirrorNext=false;
    feintTo=queued=last1=last2=MoveKind.None;swings.Clear();kiteSince=-1;holdSince=-1;steadyUntil=0;launchPending=false;parryRun=0;
   }
@@ -244,7 +245,7 @@ namespace ShadeDuelistMod {
     }
     if(d>=3.5f)return Pick(w);
    }
-   bool turtle=target.ShieldUpToward(Chest)&&now-target.LastSwingAt>1.2f;
+   bool turtle=Turtling(now);
    // Where the shield is held decides where he cuts: under a high shield, over a low one.
    bool high=target.HasShield&&target.ShieldCenter.y>target.Chest.y-.05f;
    bool weaponGuard=!target.HasShield&&target.Armed&&now-target.LastSwingAt>1.2f;

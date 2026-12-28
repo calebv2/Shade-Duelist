@@ -72,7 +72,7 @@ namespace ShadeDuelistMod {
   // Shield held between the player's chest and this point.
   internal bool ShieldUpToward(Vector3 at){
    if(!HasShield)return false;var rel=ShieldCenter-Chest;var dir=at-Chest;dir.y=0;if(dir.sqrMagnitude<.01f)return false;
-   return rel.magnitude<.75f&&Vector3.Dot(rel,dir.normalized)>.12f;
+   return rel.magnitude<.95f&&Vector3.Dot(rel,dir.normalized)>.12f;
   }
  }
 }
