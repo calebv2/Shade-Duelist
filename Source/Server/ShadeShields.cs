@@ -31,6 +31,7 @@ namespace ShadeDuelistMod {
    bool open=OpenGuard(seen!=null?now-seen.LastSwingAt:-1,lastStruckBy.TryGetValue(by,out hit)?now-hit:-1);
    var result=TakeOnShield(g,now,ShadeMoves.Heavy(d)||d.ShieldLive,open,GuardLimit(Post.difficulty));
    Core.Log("SHADE_BLOCKED post="+Post.id+" by="+by+" move="+d.Kind+" shield="+result.ToString().ToLowerInvariant()+" worn="+g.Load.ToString("0.0",Inv)+"/"+GuardLimit(Post.difficulty).ToString("0.0",Inv));
+   lastShieldBlock=now;
    if(result==ShieldResult.Held){ShieldHeld++;Event(ShadeEvent.Blocked,at,by);return result;}
    if(result==ShieldResult.Broken){ShieldBroken++;Event(ShadeEvent.GuardBreak,at,by);HurtPlayer(c,d.Damage*4.5f,d.Hit,at,"blade "+d.Kind+" broke the shield guard");}
    else{ShieldOpen++;Event(ShadeEvent.Struck,at,by);HurtPlayer(c,d.Damage*4.5f*OpenPart(Post.difficulty),d.Hit,at,"blade "+d.Kind+" past a shield (swinging)");}
@@ -40,6 +41,32 @@ namespace ShadeDuelistMod {
   float shieldTime;
   void WatchShield(float dt){shieldTime=target!=null&&target.ShieldUpToward(Chest)?Mathf.Min(4f,shieldTime+dt):Mathf.Max(0,shieldTime-dt*2f);}
   bool Turtling(float now){return target.ShieldUpToward(Chest)&&(now-target.LastSwingAt>1.2f||shieldTime>2.5f);}
-  void ResetShields(){shieldGuards.Clear();shieldTime=0;ShieldHeld=ShieldOpen=ShieldBroken=0;}
+  // Ground pound (0.4.18): only against someone who fights behind a shield. He jumps where he stands (the Leap move,
+  // so no client needs an update) and drives the blade into the floor; the shockwave goes under any shield.
+  // The jump takes about a second: step back out of the ring before he lands.
+  internal const float PoundRadius=3f,PoundDamage=11f;
+  internal static float PoundHurt(float distance){return distance>PoundRadius?0f:PoundDamage*(1f-.4f*distance/PoundRadius);}
+  internal static float PoundRest(int difficulty){return Mathf.Lerp(11f,6f,(Mathf.Clamp(difficulty,1,5)-1)/4f);}
+  bool pounding;float lastShieldBlock=-99,nextPound;
+  bool PoundDue(float now,float d){return now>=nextPound&&d<2.6f&&target!=null&&target.HasShield&&(shieldTime>.8f||now-lastShieldBlock<4f);}
+  bool Pound(float now,float d,Vector3 to){
+   nextPound=now+1.5f;
+   var land=position+to*Mathf.Clamp(d-1.2f,0f,1.2f);float y;
+   if(!ShadeTerrain.Ground(land,1.6f,3.2f,out y)||Mathf.Abs(y-position.y)>1f)return false;land.y=y;
+   Act(now,MoveKind.Leap,Mathf.Min(1.05f,Speed));pounding=true;
+   MoveTo(now,land,.40f/actionSpeed,.62f/actionSpeed,MotionEase.Leap,1.3f);
+   nextPound=now+PoundRest(Post.difficulty);comboLeft=0;
+   Core.Log("SHADE_POUND post="+Post.id+" at="+target.Id+" dist="+d.ToString("0.0",Inv));
+   return true;
+  }
+  void PoundLands(){
+   var at=position;Event(ShadeEvent.Slam,at,0);
+   foreach(var s in server.Seen){
+    if(!s.Alive||!server.IsModded(s.Player)||!CanDuel(s.Player))continue;
+    float hurt=PoundHurt(ShadeMath.FlatDistance(s.Feet,at));if(hurt<=0||Mathf.Abs(s.Feet.y-at.y)>1.2f)continue;
+    HurtPlayer(s.C,hurt,HitKind.Blunt,s.Feet+Vector3.up*.3f,"ground pound");
+   }
+  }
+  void ResetShields(){shieldGuards.Clear();shieldTime=0;lastShieldBlock=-99;nextPound=0;ShieldHeld=ShieldOpen=ShieldBroken=0;}
  }
 }

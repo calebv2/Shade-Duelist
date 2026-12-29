@@ -265,6 +265,8 @@ namespace ShadeDuelistMod {
    Add(w,MoveKind.Crown,turtle?(high?1.5f:3.5f):weaponGuard?5:1.5f,d);
    if(now>=nextWhirl)Add(w,MoveKind.Whirl,turtle?1.5f:weaponGuard?2.5f:.7f,d);
    if(now>=nextBash)Add(w,MoveKind.Bash,turtle?4:.6f,d);
+   // Someone behind a shield: the ground pound goes under it.
+   if(PoundDue(now,d))w.Add(new KeyValuePair<MoveKind,float>(MoveKind.Leap,14));
    // Around the shield instead of into it.
    if(turtle&&now>=nextFlank&&d<3f)w.Add(new KeyValuePair<MoveKind,float>(MoveKind.Sidestep,5));
    if(blockedTimes>=1)Add(w,MoveKind.Crown,2,d);
@@ -293,7 +295,9 @@ namespace ShadeDuelistMod {
   bool StartAttack(float now,MoveKind m,float d,Vector3 to){
    feintTo=MoveKind.None;
    if(m==MoveKind.Sidestep)return Flank(now,d,to);
-   if(m==MoveKind.Leap){if(!Leap(now,d,to))return false;nextLeap=now+12f;comboLeft=0;}
+   bool pound=m==MoveKind.Leap&&d<3f;
+   if(pound){if(!Pound(now,d,to))return false;}
+   else if(m==MoveKind.Leap){if(!Leap(now,d,to))return false;nextLeap=now+12f;comboLeft=0;}
    else if(m==MoveKind.DashCut){if(!Dash(now,d,to))return false;nextDash=now+8f;comboLeft=Rand()<.4f?1:0;}
    else if(m==MoveKind.Rush){if(!Rush(now,d,to)){nextRush=now+1.5f;return false;}nextRush=now+9f;comboLeft=Rand()<.35f?1:0;}
    else{
@@ -309,7 +313,7 @@ namespace ShadeDuelistMod {
     if(m==MoveKind.Whirl)nextWhirl=now+7f;if(m==MoveKind.Bash)nextBash=now+4f;if(m==MoveKind.Lunge)nextLunge=now+6f;
    }
    if(m==MoveKind.Bash||m==MoveKind.Crown||m==MoveKind.Thrust||m==MoveKind.Reap||m==MoveKind.Rush)blockedTimes=0;
-   if(m==MoveKind.Lunge||m==MoveKind.Rush||m==MoveKind.DashCut||m==MoveKind.Leap)nextCloser=now+def.Length/actionSpeed+Mathf.Lerp(2.5f,4.5f,Rand())*(1f-.5f*Outreach()/1.2f);
+   if(m==MoveKind.Lunge||m==MoveKind.Rush||m==MoveKind.DashCut||m==MoveKind.Leap&&!pound)nextCloser=now+def.Length/actionSpeed+Mathf.Lerp(2.5f,4.5f,Rand())*(1f-.5f*Outreach()/1.2f);
    last2=last1;last1=m;
    AttackStarted(now);
    return true;

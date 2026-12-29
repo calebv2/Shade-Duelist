@@ -23,13 +23,16 @@ namespace ShadeDuelistMod {
   static readonly CultureInfo Inv=CultureInfo.InvariantCulture;
   readonly System.Random rng;
 
+  // 0.4.18: twice as hard at every level: half again the health and 1.35 times the damage, so beating him costs
+  // a challenger about twice what it did. His timing is unchanged, so his blows can still be read.
+  internal const float Tougher=1.5f,Harder=1.35f;
   struct Tuning {
    internal float Reaction,Gap,Feint,Parry,Dodge,Guard,Circle,Speed,Damage,Hits,Poise,GuardMax,Counter,Approach,Measure,Turn;internal int Combo;internal bool Steady;
    internal static Tuning For(int difficulty,float health){
     float k=(Mathf.Clamp(difficulty,1,5)-1)/4f;
     return new Tuning{Reaction=Mathf.Lerp(.32f,.12f,k),Gap=Mathf.Lerp(1.8f,.6f,k),Combo=1+Mathf.RoundToInt(3*k),Feint=.3f*k,Parry=Mathf.Lerp(.2f,.6f,k),Steady=k>=.5f,
-     Dodge=Mathf.Lerp(.15f,.3f,k),Guard=Mathf.Lerp(.45f,.95f,k),Circle=Mathf.Lerp(1.1f,2.0f,k),Speed=Mathf.Lerp(.9f,1.25f,k),Damage=Mathf.Lerp(.8f,1.6f,k),
-     Hits=Mathf.Lerp(18,45,k)*health,Poise=Mathf.Lerp(3.5f,7f,k),GuardMax=Mathf.Lerp(4,9,k),Counter=Mathf.Lerp(.15f,.6f,k),Approach=Mathf.Lerp(2.4f,3.4f,k),
+     Dodge=Mathf.Lerp(.15f,.3f,k),Guard=Mathf.Lerp(.45f,.95f,k),Circle=Mathf.Lerp(1.1f,2.0f,k),Speed=Mathf.Lerp(.9f,1.25f,k),Damage=Mathf.Lerp(.8f,1.6f,k)*Harder,
+     Hits=Mathf.Lerp(18,45,k)*Tougher*health,Poise=Mathf.Lerp(3.5f,7f,k),GuardMax=Mathf.Lerp(4,9,k),Counter=Mathf.Lerp(.15f,.6f,k),Approach=Mathf.Lerp(2.4f,3.4f,k),
      Measure=Mathf.Lerp(2.4f,2.1f,k),Turn=Mathf.Lerp(200,420,k)};
    }
   }
@@ -101,7 +104,7 @@ namespace ShadeDuelistMod {
    // The two gap closers keep a wind-up that can be read at any difficulty.
    if(kind==MoveKind.Lunge||kind==MoveKind.Rush)actionSpeed=Mathf.Min(1.12f,actionSpeed);
    if(def!=null&&(kind==MoveKind.Stagger||kind==MoveKind.GuardBreak))steadyUntil=now+def.Length/actionSpeed+2f;
-   yawLocked=false;slammed=false;variant=0;changed=true;
+   yawLocked=false;slammed=pounding=false;variant=0;changed=true;
    // Lunge and Rush set off along the line he faces when his facing locks, not the line from when he began (see Launch).
    launchPending=def!=null&&(kind==MoveKind.Lunge||kind==MoveKind.Rush);
    if(launchPending)Hold(now);
@@ -556,6 +559,7 @@ namespace ShadeDuelistMod {
    }
   }
   void Slam(float now){
+   if(pounding){PoundLands();return;}
    var at=position;Event(ShadeEvent.Slam,at,0);
    foreach(var s in server.Seen){
     if(!s.Alive||!server.IsModded(s.Player)||!CanDuel(s.Player))continue;

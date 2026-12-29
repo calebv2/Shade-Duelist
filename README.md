@@ -73,7 +73,7 @@ I Novice, II Apprentice, III Standard, IV Veteran, V Master.
 - Picks are per player. Someone else touching the board only changes their own level. A player who never
   touches it fights at the hall's default level.
 - The level locks when the airlock seals. Touching the board after that changes nothing.
-- Higher levels make the Shade tougher (18 to 45 clean hits), faster, quicker to react, better at guarding and parrying, and harder hitting. They also pay more loot.
+- Higher levels make the Shade tougher (27 to 68 clean hits), faster, quicker to react, better at guarding and parrying, and harder hitting. They also pay more loot.
 
 ## Loot
 
@@ -117,6 +117,8 @@ Default table (needs Custom Ingots):
 - **A braced shield stops his blows, but not forever.** Swing while his blow lands and part of it gets past your
   shield (30% at level I, up to 50% at level V). Blocking also wears your guard down: block too many blows in a row
   and the next one breaks through in full. Ease off for a few seconds to recover it.
+- **Hiding behind a shield draws a ground pound.** He jumps and drives his blade into the floor, and the shockwave goes
+  under any shield. You have about a second: get more than 3 m away before he lands.
 - **A weapon is a weaker guard.** It only turns his light blows, and only when swung hard into his
   blade. Heavy blows (Crown, Leap, Dash cut, Whirl, Rush) go through a weapon guard.
 - **He reads you.** He steps around a raised shield, goes under a high guard and over a low one, follows
